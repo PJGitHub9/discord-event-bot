@@ -45,13 +45,6 @@ async def init_database():
             pass
         
         await db.execute("""
-            CREATE TABLE IF NOT EXISTS guild_settings (
-                guild_id INTEGER UNIQUE NOT NULL,
-                master_event_role_id INTEGER
-            )
-        """)
-        
-        await db.execute("""
             CREATE TABLE IF NOT EXISTS attendance (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 thread_id INTEGER NOT NULL,
@@ -75,9 +68,22 @@ async def init_database():
                 guild_id INTEGER PRIMARY KEY,
                 events_channel_id INTEGER,
                 allow_other_channels BOOLEAN DEFAULT 0,
-                events_channel_assigned_at TEXT
+                events_channel_assigned_at TEXT,
+                master_event_role_id INTEGER
             )
         """)
+
+        # Older DBs have only some of these columns
+        for column in (
+            "events_channel_id INTEGER",
+            "allow_other_channels BOOLEAN DEFAULT 0",
+            "events_channel_assigned_at TEXT",
+            "master_event_role_id INTEGER",
+        ):
+            try:
+                await db.execute(f"ALTER TABLE guild_settings ADD COLUMN {column}")
+            except aiosqlite.OperationalError:
+                pass  # column already exists
 
         await db.commit()
 
